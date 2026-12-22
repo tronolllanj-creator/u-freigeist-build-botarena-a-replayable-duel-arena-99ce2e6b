@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BotArena</title>
+    <style>
+        :root {
+            --bg-base: #0d1117;
+            --bg-surface: #161b22;
+            --bg-surface-hover: #21262d;
+            --border-color: #30363d;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent-amber: #f0883e;
+            --accent-teal: #38bdf8;
+            --accent-green: #2ea043;
+            --accent-red: #f85149;
+            --font-sys: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-sys);
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 16px;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-amber);
+            margin-bottom: 4px;
+        }
+
+        .rules-summary {
+            font-size: 13px;
+            color: var(--text-muted);
+            background: var(--bg-surface);
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: var(--font-sys);
+            font-weight: 500;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-surface-hover);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-amber);
+            color: var(--bg-base);
+            border-color: var(--accent-amber);
+            font-weight: 600;
+        }
+
+        .screen {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .screen[hidden] {
+            display: none !important;
+        }
+
+        h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent-teal);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 4px;
+        }
+
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            background: var(--bg-surface);
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+
+        select, input, button {
+            background: var(--bg-base);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-family: var(--font-sys);
+            font-size: 13px;
+        }
+
+        select:focus, input:focus, button:focus, .tab-btn:focus {
+            outline: 2px solid var(--accent-teal);
+            outline-offset: 1px;
+        }
+
+        button {
+            cursor: pointer;
+            background: var(--bg-surface-hover);
+            font-weight: 500;
+        }
+
+        button:hover {
+            background: var(--border-color);
+        }
+
+        .seed-hash {
+            font-family: var(--font-mono);
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--accent-amber);
+            background: var(--bg-surface);
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .seed-hash-giant {
+            font-family: var(--font-mono);
+            font-size: 44px;
+            font-weight: bold;
+            color: var(--accent-teal);
+            background: var(--bg-surface);
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            word-break: break-all;
+        }
+
+        #arenaScoreboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .score-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .score-card-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+
+        .capacity-bar-container {
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            height: 16px;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .capacity-bar-fill {
+            background: var(--accent-teal);
+            height: 100%;
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .capacity-bar-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            line-height: 14px;
+            color: var(--text-main);
+            top: 0;
+            left: 0;
+        }
+
+        #orderCard {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        .bid-chips {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .bid-chip {
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+        }
+
+        .bid-chip.winner {
+            border-color: var(--accent-green);
+            background: rgba(46, 160, 67, 0.1);
+            color: var(--accent-green);
+            font-weight: bold;
+        }
+
+        #duelVerdict {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        #arenaLog, #replayLog {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+        }
+
+        th {
+            background: var(--bg-surface-hover);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        tr.winner-row {
+            background: rgba(46, 160, 67, 0.15);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        textarea {
+            width: 100%;
+            background: var(--bg-base);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            resize: vertical;
+        }
+
+        pre {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            overflow-x: auto;
+        }
+
+        input[type="range"] {
+            accent-color: var(--accent-teal);
+            padding: 0;
+        }
+    .score-card, .bot-card { background-color: #141c26 !important; color: #e8eef4 !important; border: 1px solid #2a3644 !important; } .score-card *, .bot-card * { color: #e8eef4 !important; } table, thead, tbody, tr, td, th { background-color: transparent !important; color: #e8eef4 !important; border-color: #2a3644 !important; } thead, th { background-color: #1c2530 !important; color: #e8eef4 !important; } tbody tr { background-color: #141c26 !important; } tr.latest, tr.highlight, tr.current { background-color: #243447 !important; } #orderCard p, #replayExplain, .reason { color: #e8eef4 !important; } .bid-chip { background-color: #1c2530 !important; color: #e8eef4 !important; border: 1px solid #2a3644 !important; } .winner-chip { background-color: #14532d !important; color: #bbf7d0 !important; border: 1px solid #166534 !important; } .muted, .text-muted, small { color: #9fb0c0 !important; } .seed-hash, .seed-hash-giant { font-family: monospace !important; font-weight: bold !important; }
+#arenaScoreboard div:not([style*="background"]) { background: #141c26 !important; color: #e8eef4 !important; }
+#arenaScoreboard div[style*="background: #f8f9fa"], #arenaScoreboard div[style*="background:#f8f9fa"] { background: #141c26 !important; }
+#arenaScoreboard small, #arenaScoreboard div { color: #c7d3df !important; }
+#arenaScoreboard div[style*="background: #ddd"], #arenaScoreboard div[style*="background:#ddd"], #arenaScoreboard div[style*="background: rgb(221, 221, 221)"] { /* preserve capacity fill bars */ }
+#arenaScoreboard div[style*="background: #666"], #arenaScoreboard div[style*="background:#666"], #arenaScoreboard div[style*="background: #444"], #arenaScoreboard div[style*="background:#444"], #arenaScoreboard div[style*="background: #555"], #arenaScoreboard div[style*="background:#555"] { color: #c7d3df !important; }
+#orderCard, #orderCard div, #replayExplain, #replayExplain div { color: #e8eef4 !important; }
+#orderCard, #replayExplain { background: #141c26 !important; border: 1px solid #2a3644 !important; border-radius: 6px !important; }
+#arenaScoreboard .winner, #arenaScoreboard [class*="winner"], #arenaScoreboard div[style*="background: gold"], #arenaScoreboard div[style*="background:#ffd700"] { color: #141c26 !important; background: #ffd700 !important; font-weight: bold !important; }
+</style>
+</head>
+<body>
+    <header>
+        <h1>BotArena</h1>
+        <div class="rules-summary">
+            30 orders, 24 capacity, cost 3/unit, lowest valid bid wins, seat 1 wins ties, seats swap for playing 2
+        </div>
+    </header>
+
+    <nav>
+        <button class="tab-btn active" data-screen="arena">Arena</button>
+        <button class="tab-btn" data-screen="replay">Replay</button>
+        <button class="tab-btn" data-screen="leaderboard">Leaderboard</button>
+        <button class="tab-btn" data-screen="compare">Compare</button>
+        <button class="tab-btn" data-screen="developer">Developer</button>
+    </nav>
+
+    <!-- ARENA SCREEN -->
+    <section id="screen-arena" class="screen">
+        <h2>Live duel</h2>
+        <div class="controls-bar">
+            <label>Bot A: <select id="botA"></select></label>
+            <label>Bot B: <select id="botB"></select></label>
+            <label>Seed: <input type="text" id="seedInput" size="10" value="12345"></label>
+            <button id="newDuelBtn">New Duel</button>
+            <div style="height: 20px; width: 1px; background: var(--border-color); margin: 0 4px;"></div>
+            <button id="stepBackBtn">&lt;&lt; Step</button>
+            <button id="playBtn">Play</button>
+            <button id="pauseBtn">Pause</button>
+            <button id="stepFwdBtn">Step &gt;&gt;</button>
+            <button id="resetBtn">Reset</button>
+        </div>
+        <div id="arenaSeedHash" class="seed-hash">SEED: 12345 // HASH: 00000000</div>
+        <div id="arenaScoreboard">
+            <div class="score-card" id="scoreCardA">
+                <div class="score-card-header">
+                    <span class="bot-name">Bot A</span>
+                    <span class="bot-score">Score: 0</span>
+                </div>
+                <div class="capacity-bar-container">
+                    <div class="capacity-bar-fill" style="width: 0%"></div>
+                    <div class="capacity-bar-text">Capacity: 0 / 24</div>
+                </div>
+            </div>
+            <div class="score-card" id="scoreCardB">
+                <div class="score-card-header">
+                    <span class="bot-name">Bot B</span>
+                    <span class="bot-score">Score: 0</span>
+                </div>
+                <div class="capacity-bar-container">
+                    <div class="capacity-bar-fill" style="width: 0%"></div>
+                    <div class="capacity-bar-text">Capacity: 0 / 24</div>
+                </div>
+            </div>
+        </div>
+        <div id="orderCard">
+            <strong>Current Order:</strong> <span id="orderDesc">None</span>
+            <div class="bid-chips" id="bidChipsContainer">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+        <div id="duelVerdict">Verdict: Awaiting duel start.</div>
+        <div id="arenaLog"></div>
+    </section>
+
+    <!-- REPLAY SCREEN -->
+    <section id="screen-replay" class="screen" hidden>
+        <h2>Replay</h2>
+        <div class="controls-bar">
+            <label>Bot A: <select id="replayBotA"></select></label>
+            <label>Bot B: <select id="replayBotB"></select></label>
+            <label>Seed: <input type="text" id="replaySeed" size="10" value="12345"></label>
+            <button id="loadReplayBtn">Load</button>
+            <button id="replayBackBtn">&lt;&lt;</button>
+            <button id="replayFwdBtn">&gt;&gt;</button>
+            <input type="range" id="replaySlider" min="0" max="60" value="0">
+        </div>
+        <div id="replaySeedHash" class="seed-hash-giant">REPLAY SEED // HASH</div>
+        <div id="replayExplain">Step explanation goes here.</div>
+        <div id="replayLog"></div>
+    </section>
+
+    <!-- LEADERBOARD SCREEN -->
+    <section id="screen-leaderboard" class="screen" hidden>
+        <h2>Leaderboard</h2>
+        <div class="controls-bar">
+            <button id="runLeagueBtn">Run League Tournament</button>
+            <span id="leagueNote">Tournament not yet run.</span>
+        </div>
+        <div id="leagueTable"></div>
+        <div id="leagueMatches"></div>
+    </section>
+
+    <!-- COMPARE SCREEN -->
+    <section id="screen-compare" class="screen" hidden>
+        <h2>Version comparison</h2>
+        <div class="controls-bar">
+            <label>Version X: <select id="versionX"></select></label>
+            <label>Version Y: <select id="versionY"></select></label>
+            <button id="runCompareBtn">Run Comparison</button>
+        </div>
+        <div id="compareSummary">Select two versions to compare performance regressions/improvements.</div>
+        <div id="compareChanged"></div>
+    </section>
+
+    <!-- DEVELOPER SCREEN -->
+    <section id="screen-developer" class="screen" hidden>
+        <h2>Developer</h2>
+        <pre id="botInterfaceDoc">
+// Bot Interface Specification
+interface Bot {
+  name: string;
+  version: string;
+  init(seed: number): void;
+  bid(order: { id: number, quantity: number, maxCost: number }, state: GameState): number;
+}
+        </pre>
+        <div class="controls-bar">
+            <button id="exportLogBtn">Export Log</button>
+            <button id="downloadLogBtn">Download Log JSON</button>
+            <button id="importLogBtn">Import Log</button>
+            <span id="importStatus"></span>
+        </div>
+        <textarea id="logJson" rows="10" placeholder="Paste or output JSON log here..."></textarea>
+    </section>
+
+    <script type="module" src="src/arenaApp.js"></script>
+</body>
+</html>
